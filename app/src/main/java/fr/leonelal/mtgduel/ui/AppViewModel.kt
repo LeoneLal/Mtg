@@ -31,7 +31,9 @@ class AppViewModel(
 
     fun renamePlayer(playerId: String, name: String) = repository.renamePlayer(playerId, name)
 
-    fun addPlayer(name: String) = repository.addPlayer(name)
+    fun addPlayer(name: String, guest: Boolean = false) = repository.addPlayer(name, guest)
+
+    fun setPlayerGuest(playerId: String, guest: Boolean) = repository.setPlayerGuest(playerId, guest)
 
     fun deletePlayer(playerId: String) = repository.deletePlayer(playerId)
 

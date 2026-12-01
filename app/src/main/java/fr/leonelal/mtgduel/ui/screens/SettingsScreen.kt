@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material.icons.filled.Share
@@ -27,6 +29,8 @@ import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -85,6 +89,7 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     var joueurAAjouter by rememberSaveable { mutableStateOf<String?>(null) }
+    var ajoutInvite by rememberSaveable { mutableStateOf(false) }
     var joueurASupprimer by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingImport by remember { mutableStateOf<String?>(null) }
     var showResetDialog by rememberSaveable { mutableStateOf(false) }
@@ -174,27 +179,60 @@ fun SettingsScreen(
             }
 
             SectionCard(title = "Les joueurs") {
-                state.players.forEachIndexed { index, joueur ->
+                state.regulars.forEachIndexed { index, joueur ->
                     LigneJoueurReglages(
                         joueur = joueur,
-                        rang = index + 1,
-                        suppressionPossible = state.players.size > 2,
+                        libelle = "Joueur ${index + 1}",
+                        testTag = "nom-joueur-reglages-${index + 1}",
+                        suppressionPossible = state.regulars.size > 2,
                         onRenommer = { viewModel.renamePlayer(joueur.id, it) },
+                        onBasculerInvite = { viewModel.setPlayerGuest(joueur.id, true) },
                         onSupprimer = { joueurASupprimer = joueur.id }
                     )
                 }
-                FilledTonalButton(
-                    onClick = { joueurAAjouter = "" },
-                    modifier = Modifier.testTag("ajouter-joueur")
-                ) {
-                    Icon(Icons.Filled.PersonAdd, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Ajouter un joueur")
+
+                if (state.guests.isNotEmpty()) {
+                    Text(
+                        "Invités de passage",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    state.guests.forEachIndexed { index, joueur ->
+                        LigneJoueurReglages(
+                            joueur = joueur,
+                            libelle = "Invité ${index + 1}",
+                            testTag = "nom-invite-reglages-${index + 1}",
+                            suppressionPossible = true,
+                            onRenommer = { viewModel.renamePlayer(joueur.id, it) },
+                            onBasculerInvite = { viewModel.setPlayerGuest(joueur.id, false) },
+                            onSupprimer = { joueurASupprimer = joueur.id }
+                        )
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FilledTonalButton(
+                        onClick = { ajoutInvite = false; joueurAAjouter = "" },
+                        modifier = Modifier.testTag("ajouter-joueur")
+                    ) {
+                        Icon(Icons.Filled.PersonAdd, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Joueur")
+                    }
+                    OutlinedButton(
+                        onClick = { ajoutInvite = true; joueurAAjouter = "" },
+                        modifier = Modifier.testTag("ajouter-invite")
+                    ) {
+                        Icon(Icons.Filled.PersonAdd, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Invité")
+                    }
                 }
                 Text(
                     "Les noms sont utilisés partout dans l'application ; les parties déjà " +
-                        "enregistrées suivent automatiquement. Ajoutez des joueurs pour " +
-                        "enregistrer des parties de Magic à plus de deux.",
+                        "enregistrées suivent automatiquement. Un invité joue comme les autres, " +
+                        "mais reste hors du tableau de score et des statistiques, et ses decks " +
+                        "sont rangés à part.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -310,7 +348,7 @@ fun SettingsScreen(
     if (nouveauJoueur != null) {
         AlertDialog(
             onDismissRequest = { joueurAAjouter = null },
-            title = { Text("Ajouter un joueur") },
+            title = { Text(if (ajoutInvite) "Ajouter un invité" else "Ajouter un joueur") },
             text = {
                 OutlinedTextField(
                     value = nouveauJoueur,
@@ -326,7 +364,7 @@ fun SettingsScreen(
                 TextButton(
                     enabled = nouveauJoueur.isNotBlank(),
                     onClick = {
-                        viewModel.addPlayer(nouveauJoueur)
+                        viewModel.addPlayer(nouveauJoueur, guest = ajoutInvite)
                         joueurAAjouter = null
                     }
                 ) { Text("Ajouter") }
@@ -506,13 +544,16 @@ private fun CarteSynchronisation(viewModel: AppViewModel) {
 @Composable
 private fun LigneJoueurReglages(
     joueur: Player,
-    rang: Int,
+    libelle: String,
+    testTag: String,
     suppressionPossible: Boolean,
     onRenommer: (String) -> Unit,
+    onBasculerInvite: () -> Unit,
     onSupprimer: () -> Unit
 ) {
     // Le champ suit le nom venu de la synchronisation tant qu'on n'y touche pas.
     var nom by remember(joueur.id, joueur.name) { mutableStateOf(joueur.name) }
+    var menuOuvert by remember { mutableStateOf(false) }
 
     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         OutlinedTextField(
@@ -521,19 +562,43 @@ private fun LigneJoueurReglages(
                 nom = it
                 onRenommer(it)
             },
-            label = { Text("Joueur $rang") },
+            label = { Text(libelle) },
             singleLine = true,
             modifier = Modifier
                 .weight(1f)
-                .testTag("nom-joueur-reglages-$rang")
+                .testTag(testTag)
         )
-        if (suppressionPossible) {
-            IconButton(onClick = onSupprimer) {
-                Icon(
-                    Icons.Filled.PersonRemove,
-                    contentDescription = "Retirer ${joueur.name}",
-                    tint = MaterialTheme.colorScheme.error
+        Box {
+            IconButton(
+                onClick = { menuOuvert = true },
+                modifier = Modifier.testTag("menu-${joueur.id}")
+            ) {
+                Icon(Icons.Filled.MoreVert, contentDescription = "Options pour ${joueur.name}")
+            }
+            DropdownMenu(expanded = menuOuvert, onDismissRequest = { menuOuvert = false }) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            if (joueur.guest) "Compter dans le score"
+                            else "Marquer comme invité"
+                        )
+                    },
+                    onClick = {
+                        onBasculerInvite()
+                        menuOuvert = false
+                    }
                 )
+                if (suppressionPossible) {
+                    DropdownMenuItem(
+                        text = {
+                            Text("Retirer", color = MaterialTheme.colorScheme.error)
+                        },
+                        onClick = {
+                            onSupprimer()
+                            menuOuvert = false
+                        }
+                    )
+                }
             }
         }
     }

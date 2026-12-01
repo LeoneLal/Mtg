@@ -41,7 +41,7 @@ Pour chaque partie :
 | **Decks** | Vos decks, classés par propriétaire, avec leurs couleurs et leur bilan victoires/défaites. Un deck déjà utilisé peut être archivé (il disparaît des nouvelles saisies mais reste dans l'historique). |
 | **Stats** | Bilan global, avantage réel du joueur qui commence, statistiques par joueur (dont PV restants moyens en victoire et en défaite, meilleure série), classement des decks et confrontations deck contre deck. |
 | **Jeux** | Vos autres jeux. Chaque jeu a son classement, l'historique de ses parties, et son mode de comptage. |
-| **Réglages** | La liste des joueurs (ajout, renommage, retrait), la synchronisation, l'export/import de sauvegarde JSON, l'effacement de l'historique. |
+| **Réglages** | La liste des joueurs et des invités (ajout, renommage, retrait), la synchronisation, l'export/import de sauvegarde JSON, l'effacement de l'historique. |
 
 La saisie d'une partie est optimisée pour l'après-match : les decks de la partie précédente sont
 pré-sélectionnés, et choisir le vainqueur remplit automatiquement les PV (PV de départ pour le gagnant,
@@ -85,6 +85,28 @@ Quelques statistiques n'ont de sens qu'en duel et le signalent :
 
 Tout le reste (bilan par joueur, par deck, PV restants moyens) compte chaque perdant d'une partie
 à plusieurs, et non le premier d'entre eux.
+
+### Les invités
+
+Une personne de passage qui vient avec ses propres decks n'a pas à polluer votre suivi à deux.
+Dans **Réglages → Les joueurs**, le bouton **Invité** crée un joueur de passage ; le menu de chaque
+ligne permet de basculer quelqu'un entre « du foyer » et « de passage » à tout moment.
+
+Un invité joue exactement comme les autres — il occupe un siège, amène son deck, peut gagner —
+mais il reste à l'écart de ce que vous suivez :
+
+| | Joueur du foyer | Invité |
+| --- | --- | --- |
+| Tableau de score | compté | absent |
+| Statistiques par joueur | une carte | aucune |
+| Ses decks dans l'onglet Decks | avec les vôtres | section « (invité) » en fin de liste |
+| Ses decks dans le bilan par deck | comptés | exclus |
+| Dans l'historique des parties | affiché | affiché |
+
+Les parties concernées restent visibles et comptées dans le total ; le tableau de score indique
+simplement combien d'entre elles se sont jouées avec des invités, hors score. Si un invité
+devient un habitué, le menu de sa ligne le fait entrer dans le score — rétroactivement, puisque
+rien n'a été perdu.
 
 ## Les autres jeux
 

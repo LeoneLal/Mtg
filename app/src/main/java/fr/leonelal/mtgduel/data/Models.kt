@@ -14,6 +14,12 @@ data class Player(
     val name: String,
     /** Date de dernière modification, en millis : arbitre la fusion entre appareils. */
     val updatedAt: Long = 0L,
+    /**
+     * Joueur de passage. Il participe aux parties comme les autres, mais reste à l'écart
+     * de votre suivi : ni dans le tableau de score, ni dans les statistiques par joueur,
+     * et ses decks sont rangés à part.
+     */
+    val guest: Boolean = false,
     /** Pierre tombale : voir [Deck.deleted]. */
     val deleted: Boolean = false
 )
@@ -173,9 +179,22 @@ data class AppState(
     /** Joueurs actifs, dans l'ordre d'ajout. */
     val players: List<Player> get() = allPlayers.filterNot { it.deleted }
 
-    /** Les deux premiers joueurs : le duel reste le cas par défaut à la saisie. */
-    val playerOne: Player get() = players.getOrElse(0) { defaultPlayers[0] }
-    val playerTwo: Player get() = players.getOrElse(1) { defaultPlayers[1] }
+    /** Les joueurs du foyer : ceux dont on suit vraiment les résultats. */
+    val regulars: List<Player> get() = players.filterNot { it.guest }
+
+    /** Les joueurs de passage. */
+    val guests: List<Player> get() = players.filter { it.guest }
+
+    /** Ordre de proposition : les réguliers d'abord, les invités ensuite. */
+    val playersOrdered: List<Player> get() = regulars + guests
+
+    /** Les deux premiers joueurs réguliers : le duel reste le cas par défaut à la saisie. */
+    val playerOne: Player get() = regulars.getOrElse(0) { defaultPlayers[0] }
+    val playerTwo: Player get() = regulars.getOrElse(1) { defaultPlayers[1] }
+
+    /** Un deck appartenant à un invité est rangé à part. */
+    fun deckBelongsToGuest(deck: Deck): Boolean =
+        deck.ownerId != null && player(deck.ownerId)?.guest == true
 
     /** Decks visibles : tout sauf les pierres tombales. */
     val decks: List<Deck> get() = allDecks.filterNot { it.deleted }

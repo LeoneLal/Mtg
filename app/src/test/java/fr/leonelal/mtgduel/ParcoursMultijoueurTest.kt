@@ -122,7 +122,9 @@ class ParcoursMultijoueurTest {
         ajouterJoueur("Camille")
         compose.onNodeWithTag("nom-joueur-reglages-3").performScrollTo().assertIsDisplayed()
 
-        compose.onNodeWithContentDescription("Retirer Camille").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Options pour Camille").performScrollTo().performClick()
+        compose.onNodeWithText("Retirer").performClick()
+        // Confirmation du dialogue.
         compose.onNodeWithText("Retirer").performClick()
 
         // Il ne reste que les deux joueurs d'origine.

@@ -50,10 +50,17 @@ import fr.leonelal.mtgduel.ui.victoires
 fun StatsScreen(state: AppState, contentPadding: PaddingValues) {
     val games = state.games
     val overall = remember(games) { StatsEngine.overall(games) }
-    val statsParJoueur = remember(games, state.players) {
-        state.players.map { StatsEngine.forPlayer(it, games) }.filter { it.games > 0 }
+    // Les invités jouent, mais le suivi reste celui du foyer.
+    val statsParJoueur = remember(games, state.allPlayers) {
+        state.regulars.map { StatsEngine.forPlayer(it, games) }.filter { it.games > 0 }
     }
-    val deckStats = remember(games, state.decks) { StatsEngine.forDecks(state.decks, games) }
+    val decksDuFoyer = remember(state.allDecks, state.allPlayers) {
+        state.decks.filterNot { state.deckBelongsToGuest(it) }
+    }
+    val partiesAvecInvites = remember(games, state.allPlayers) {
+        games.count { partie -> partie.sides.any { state.player(it.playerId)?.guest == true } }
+    }
+    val deckStats = remember(games, decksDuFoyer) { StatsEngine.forDecks(decksDuFoyer, games) }
     val matchups = remember(games) { StatsEngine.matchups(games).take(12) }
 
     Scaffold(
@@ -89,6 +96,9 @@ fun StatsScreen(state: AppState, contentPadding: PaddingValues) {
                             "Dont à plusieurs",
                             "${overall.multiplayerGames}"
                         )
+                    }
+                    if (partiesAvecInvites > 0) {
+                        StatLine("Dont avec des invités", "$partiesAvecInvites")
                     }
                     if (statsParJoueur.size == 2) {
                         WinBar(
@@ -158,6 +168,13 @@ fun StatsScreen(state: AppState, contentPadding: PaddingValues) {
             if (deckStats.isNotEmpty()) {
                 item {
                     SectionCard(title = "Par deck") {
+                        if (state.guests.isNotEmpty()) {
+                            Text(
+                                "Vos decks uniquement : ceux des invités ne sont pas comptés ici.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         deckStats.forEachIndexed { index, stat ->
                             if (index > 0) HorizontalDivider()
                             Column(modifier = Modifier.fillMaxWidth()) {

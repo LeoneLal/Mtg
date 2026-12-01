@@ -50,13 +50,18 @@ fun DecksScreen(
         val sorted = state.decks.sortedWith(
             compareBy<Deck> { it.archived }.thenBy { it.name.lowercase() }
         )
-        val parJoueur = state.players.map { joueur ->
+        // Les réguliers d'abord, les invités après les decks communs.
+        val parRegulier = state.regulars.map { joueur ->
             Triple(joueur.id, joueur.name, sorted.filter { it.ownerId == joueur.id })
+        }
+        val parInvite = state.guests.map { joueur ->
+            Triple(joueur.id, joueur.name + " (invité)", sorted.filter { it.ownerId == joueur.id })
         }
         val idsConnus = state.players.map { it.id }.toSet()
         val orphelins = sorted.filter { it.ownerId != null && it.ownerId !in idsConnus }
-        (parJoueur +
+        (parRegulier +
             Triple("commun", "Decks communs", sorted.filter { it.ownerId == null }) +
+            parInvite +
             Triple("anciens", "Anciens joueurs", orphelins)
             ).filter { it.third.isNotEmpty() }
     }

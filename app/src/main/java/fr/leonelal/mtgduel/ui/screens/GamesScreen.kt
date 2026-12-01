@@ -150,7 +150,8 @@ fun GamesScreen(
 
 @Composable
 private fun ScoreBoard(state: AppState, games: List<Game>) {
-    val joueurs = state.players
+    // Le tableau de score suit le foyer : les invités de passage n'y entrent pas.
+    val joueurs = state.regulars
     val victoires = remember(games, joueurs) {
         joueurs.associate { joueur -> joueur.id to games.count { it.winnerId == joueur.id } }
     }
@@ -166,6 +167,18 @@ private fun ScoreBoard(state: AppState, games: List<Game>) {
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
+            val avecInvites = remember(games, state.allPlayers) {
+                games.count { partie ->
+                    partie.sides.any { state.player(it.playerId)?.guest == true }
+                }
+            }
+            if (avecInvites > 0) {
+                Text(
+                    text = "dont " + parties(avecInvites) + " avec des invités, hors score",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                )
+            }
             Spacer(Modifier.height(10.dp))
 
             if (joueurs.size <= 2) {

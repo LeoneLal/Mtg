@@ -80,7 +80,7 @@ fun GameFormScreen(
 ) {
     val context = LocalContext.current
     val existing = remember(gameId, state.allGames) { state.allGames.firstOrNull { it.id == gameId } }
-    val roster = state.players
+    val roster = state.playersOrdered
     val lastGame = remember(state.allGames) { state.gamesNewestFirst.firstOrNull() }
 
     /** Sièges de départ : la partie précédente si elle existe, sinon le duel habituel. */
@@ -518,7 +518,7 @@ private fun SiegeJoueur(
             label = "Joueur ${index + 1}",
             options = joueursDisponibles,
             selected = joueursDisponibles.firstOrNull { it.id == playerId },
-            optionLabel = { it.name },
+            optionLabel = { if (it.guest) it.name + " (invité)" else it.name },
             onSelect = { onJoueur(it.id) },
             placeholder = "Choisir un joueur…",
             modifier = Modifier

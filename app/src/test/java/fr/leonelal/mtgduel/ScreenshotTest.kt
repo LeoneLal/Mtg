@@ -52,10 +52,11 @@ class ScreenshotTest {
     private val moi = Player("p1", "Léo")
     private val copain = Player("p2", "Alex")
     private val camille = Player("p3", "Camille")
-    private val sam = Player("p4", "Sam")
+    private val sam = Player("p4", "Sam", guest = true)
     private val atraxa = Deck("d1", "Atraxa Superfriends", "p1", listOf("W", "U", "B", "G"), "Commandant : Atraxa, Praetors' Voice")
     private val krenko = Deck("d2", "Krenko Gobelins", "p2", listOf("R"), "Commandant : Krenko, Mob Boss")
     private val edgar = Deck("d3", "Edgar Markov", "p2", listOf("W", "B", "R"))
+    private val deckInvite = Deck("d4", "Sliver Overlord", "p4", listOf("W", "U", "B", "R", "G"), "Le deck que Sam apporte")
 
     private fun jours(n: Long) = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(n)
 
@@ -72,7 +73,7 @@ class ScreenshotTest {
 
     private val donnees = AppState(
         allPlayers = listOf(moi, copain, camille, sam),
-        allDecks = listOf(atraxa, krenko, edgar),
+        allDecks = listOf(atraxa, krenko, edgar, deckInvite),
         allGames = listOf(
             Game(
                 id = "g1", playedAt = jours(0), firstPlayerId = "p2", winnerId = "p1",
@@ -101,7 +102,7 @@ class ScreenshotTest {
                     GameSide("p1", "d1", 23),
                     GameSide("p2", "d2", 0),
                     GameSide("p3", "d3", -4),
-                    GameSide("p4", "d2", 6)
+                    GameSide("p4", "d4", 6)
                 ),
                 endReason = EndReasons.COMMANDER_DAMAGE, turns = 14,
                 notes = "Première partie à quatre."

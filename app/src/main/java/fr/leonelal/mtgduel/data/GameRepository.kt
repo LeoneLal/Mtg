@@ -49,10 +49,23 @@ class GameRepository(
     }
 
     /** Ajoute un joueur et renvoie son identifiant. */
-    fun addPlayer(name: String): String {
-        val joueur = Player(name = name.trim().ifEmpty { "Nouveau joueur" }, updatedAt = now())
+    fun addPlayer(name: String, guest: Boolean = false): String {
+        val joueur = Player(
+            name = name.trim().ifEmpty { if (guest) "Invité" else "Nouveau joueur" },
+            updatedAt = now(),
+            guest = guest
+        )
         mutate { current -> current.copy(allPlayers = current.allPlayers + joueur) }
         return joueur.id
+    }
+
+    /** Bascule un joueur entre « du foyer » et « de passage ». */
+    fun setPlayerGuest(playerId: String, guest: Boolean) = mutate { current ->
+        current.copy(
+            allPlayers = current.allPlayers.map {
+                if (it.id == playerId) it.copy(guest = guest, updatedAt = now()) else it
+            }
+        )
     }
 
     /**
